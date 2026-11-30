@@ -23,6 +23,7 @@ CATS = {
     "G": ("温裏薬", "#c0452a"),
     "H": ("理気薬", "#c07a1a"),
     "I": ("消食薬", "#9a7a2a"),
+    "V": ("駆虫薬", "#7a6a5a"),
     "J": ("止血薬", "#a02a3a"),
     "K": ("活血化瘀薬", "#b8304a"),
     "L": ("化痰止咳平喘薬", "#3a8a7a"),
@@ -791,6 +792,157 @@ def d_wheel(r, c, dk, lt):
     return d_slice(r, c, dk, lt, wheel=True)
 
 
+def d_burr(r, c, dk, lt):
+    s = ""
+    for (x, y) in scatter(r, 8, rmax=26, sep=15):
+        inner = ""
+        for i in range(18):
+            a = 2 * math.pi * i / 18
+            inner += f'<line x1="{f(5.5 * math.cos(a))}" y1="{f(3.5 * math.sin(a))}" x2="{f(8.5 * math.cos(a))}" y2="{f(6 * math.sin(a))}" stroke="{dk}" stroke-width=".6"/>'
+        inner += f'<ellipse rx="6" ry="4" fill="{c}" stroke="{dk}" stroke-width=".7"/>'
+        s += g_rot(x, y, r.uniform(0, 180), inner)
+    return s
+
+
+def d_anise(r, c, dk, lt):
+    s = ""
+    for (x, y) in scatter(r, 4, rmax=20, sep=24):
+        inner = ""
+        for i in range(8):
+            inner += (f'<path d="M0,0 C3,-3 12,-4 15,0 C12,4 3,3 0,0Z" fill="{c}" stroke="{dk}" stroke-width=".8" transform="rotate({i * 45})"/>'
+                      f'<ellipse cx="9" cy="0" rx="2.4" ry="1.4" fill="{shade(c, .45)}" transform="rotate({i * 45})"/>')
+        inner += f'<circle r="2.5" fill="{dk}"/>'
+        s += g_rot(x, y, r.uniform(0, 45), inner)
+    return s
+
+
+def d_lotus(r, c, dk, lt):
+    s = ""
+    for (x, y) in scatter(r, 4, rmax=20, sep=26):
+        R = r.uniform(12, 14)
+        inner = f'<circle r="{f(R)}" fill="{c}" stroke="{dk}" stroke-width="1.2"/><circle r="2.2" fill="{shade(dk, -.2)}"/>'
+        for i in range(8):
+            a = 2 * math.pi * i / 8
+            inner += f'<ellipse cx="{f(R * .58 * math.cos(a))}" cy="{f(R * .58 * math.sin(a))}" rx="2.6" ry="2" fill="{shade(dk, -.2)}" transform="rotate({i * 45} {f(R * .58 * math.cos(a))} {f(R * .58 * math.sin(a))})"/>'
+        s += g_rot(x, y, 0, inner)
+    return s
+
+
+def d_mushroom(r, c, dk, lt):
+    s = ""
+    for (x, y, sc, rot) in [(40, 46, 1.0, -15), (64, 60, .8, 20)]:
+        inner = (f'<path d="M-4,4 C-3,14 -2,20 -5,28 L3,28 C3,20 3,12 4,4Z" fill="{shade(c, -.3)}" stroke="{shade(dk, -.3)}" stroke-width=".8"/>'
+                 f'<path d="M-22,2 C-24,-14 20,-20 24,-4 C25,4 14,8 0,7 C-12,7 -20,6 -22,2Z" fill="{c}" stroke="{shade(dk, -.3)}" stroke-width="1"/>')
+        for k in range(3):
+            inner += f'<path d="M{-18 + k * 3},{1 - k * 3} C-8,{-8 - k * 2} 10,{-9 - k * 2} {20 - k * 3},{-1 - k * 2}" fill="none" stroke="{lt}" stroke-width=".6" opacity=".7"/>'
+        inner += '<ellipse cx="-6" cy="-9" rx="7" ry="2.2" fill="#fff" opacity=".35"/>'
+        s += f'<g transform="translate({x},{y}) scale({sc}) rotate({rot})">{inner}</g>'
+    return s
+
+
+def d_pearl(r, c, dk, lt):
+    s = ""
+    for (x, y) in scatter(r, 12, rmax=26, sep=13):
+        R = r.uniform(4.5, 6.5)
+        s += (f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(R)}" fill="{c}" stroke="#b8b0a8" stroke-width=".7"/>'
+              f'<circle cx="{f(x + R * .2)}" cy="{f(y + R * .2)}" r="{f(R * .8)}" fill="#e0dcd8" opacity=".5"/>'
+              f'<circle cx="{f(x - R * .35)}" cy="{f(y - R * .35)}" r="{f(R * .3)}" fill="#fff"/>')
+    return s
+
+
+def d_scorpion(r, c, dk, lt):
+    s = ""
+    for (x, y, rot) in [(40, 42, -25), (62, 62, 150)]:
+        inner = f'<ellipse cx="0" cy="0" rx="5" ry="9" fill="{c}" stroke="{dk}" stroke-width=".8"/>'
+        for k in range(4):
+            inner += f'<line x1="-5" y1="{-4 + k * 3}" x2="5" y2="{-4 + k * 3}" stroke="{dk}" stroke-width=".5"/>'
+        tail = [(0, 9), (1, 14), (3, 19), (6, 23), (10, 24), (13, 21)]
+        for i, (tx, ty) in enumerate(tail):
+            inner += f'<circle cx="{tx}" cy="{ty}" r="{2.6 - i * .2:.1f}" fill="{c}" stroke="{dk}" stroke-width=".6"/>'
+        inner += f'<path d="M13,21 q4,-1 3,-5" fill="none" stroke="{dk}" stroke-width="1.2"/>'
+        for side in (-1, 1):
+            inner += f'<path d="M{side * 3},-8 l{side * 5},-6 l{side * 2},-5" fill="none" stroke="{c}" stroke-width="2"/>'
+            inner += f'<ellipse cx="{side * 10}" cy="-21" rx="2.6" ry="4" fill="{c}" stroke="{dk}" stroke-width=".6"/>'
+            for k in range(4):
+                inner += f'<path d="M{side * 4},{-3 + k * 3} l{side * 6},{-2 + k} l{side * 2},3" fill="none" stroke="{dk}" stroke-width=".8"/>'
+        s += g_rot(x, y, rot, inner)
+    return s
+
+
+def d_centipede(r, c, dk, lt):
+    s = ""
+    for k in range(2):
+        y0 = 38 + k * 24
+        pts = [(16 + i * 6.8, y0 + math.sin(i * .7 + k * 2) * 4) for i in range(11)]
+        for i, (px, py) in enumerate(pts):
+            s += f'<line x1="{f(px)}" y1="{f(py - 7)}" x2="{f(px)}" y2="{f(py + 7)}" stroke="{shade(c, .3)}" stroke-width="1"/>'
+        for i, (px, py) in enumerate(pts):
+            s += f'<ellipse cx="{f(px)}" cy="{f(py)}" rx="3.8" ry="3.2" fill="{c if i else "#2a2a20"}" stroke="{dk}" stroke-width=".6"/>'
+    return s
+
+
+def d_larva(r, c, dk, lt):
+    s = ""
+    for (x, y) in scatter(r, 5, rmax=22, sep=20):
+        inner = ""
+        for i in range(8):
+            a = math.pi * .9 * i / 7
+            inner += f'<circle cx="{f(10 * math.cos(a))}" cy="{f(10 * math.sin(a))}" r="{3.6 - abs(i - 3) * .25:.1f}" fill="{c}" stroke="#a8a090" stroke-width=".6"/>'
+        inner += '<circle cx="10" cy="0" r="1" fill="#6a6050"/>'
+        s += g_rot(x, y, r.uniform(0, 360), inner)
+    return s
+
+
+def d_seahorse(r, c, dk, lt):
+    s = ""
+    for (x, y, sc) in [(40, 50, 1.0), (64, 54, .85)]:
+        body = [(0, -20), (4, -14), (5, -6), (4, 2), (1, 9), (-2, 14), (-1, 19), (3, 21), (5, 18)]
+        inner = f'<path d="{taper(body, 4.5, 1)}" fill="{c}" stroke="{dk}" stroke-width=".8"/>'
+        inner += f'<path d="M-1,-22 C3,-26 7,-24 6,-19 L14,-20 L14,-17 L5,-15Z" fill="{c}" stroke="{dk}" stroke-width=".8"/>'
+        inner += f'<circle cx="2" cy="-19" r="1.1" fill="{dk}"/>'
+        for (bx, by) in body[1:7]:
+            inner += f'<line x1="{f(bx - 4)}" y1="{f(by)}" x2="{f(bx + 4)}" y2="{f(by)}" stroke="{dk}" stroke-width=".5"/>'
+        s += f'<g transform="translate({x},{y}) scale({sc})">{inner}</g>'
+    return s
+
+
+def d_beads(r, c, dk, lt):
+    s = ""
+    for k in range(3):
+        x0, y0 = 22 + r.uniform(-3, 3), 34 + k * 15
+        inner = ""
+        for i in range(6):
+            inner += f'<ellipse cx="{i * 9}" cy="0" rx="5" ry="4" fill="{c}" stroke="{dk}" stroke-width=".7"/>'
+            inner += f'<ellipse cx="{i * 9 - 1.5}" cy="-1.5" rx="1.8" ry=".8" fill="#fff" opacity=".35"/>'
+        s += g_rot(x0, y0, r.uniform(-8, 8), inner)
+    return s
+
+
+def d_berry(r, c, dk, lt):
+    s = ""
+    for (x, y) in scatter(r, 7, rmax=25, sep=17):
+        inner = ""
+        for i in range(14):
+            a, d = r.uniform(0, 2 * math.pi), math.sqrt(r.random()) * 5
+            inner += f'<circle cx="{f(d * math.cos(a) * .8)}" cy="{f(d * math.sin(a))}" r="2.3" fill="{shade(c, r.uniform(-.1, .15))}" stroke="{dk}" stroke-width=".4"/>'
+        s += g_rot(x, y, r.uniform(0, 360), inner)
+    return s
+
+
+def d_cuttlebone(r, c, dk, lt):
+    s = ""
+    for (x, y, rot) in [(42, 44, -30), (60, 60, 20)]:
+        inner = f'<ellipse rx="26" ry="10" fill="{c}" stroke="#a8a090" stroke-width="1"/>'
+        for k in range(1, 6):
+            inner += f'<ellipse cx="{k * 2}" rx="{26 - k * 4}" ry="{10 - k * 1.5}" fill="none" stroke="#c8c0b0" stroke-width=".6"/>'
+        s += g_rot(x, y, rot, inner)
+    return s
+
+
+def d_bigfruit(r, c, dk, lt):
+    return d_fruit(r, c, dk, lt, n=5, rr=(10, 13))
+
+
 DRAW = {
     "slice": d_slice, "wheel": d_wheel, "marble": d_marble, "cube": d_cube, "lump": d_lump,
     "stone": d_stone, "rhizome": d_rhizome, "root": d_root, "ginseng": d_ginseng, "tuber": d_tuber,
@@ -804,7 +956,10 @@ DRAW = {
     "powder": d_powder, "tube": d_tube, "oyster": d_oyster, "abalone": d_abalone,
     "turtle": d_turtle, "antler": d_antler, "cordyceps": d_cordyceps, "block": d_block,
     "syrup": d_syrup, "scale": d_scale, "bulb": d_bulb, "star": d_star, "strip": d_strip,
-    "cicada": d_cicada, "seaweed": d_seaweed,
+    "cicada": d_cicada, "seaweed": d_seaweed, "burr": d_burr, "anise": d_anise, "lotus": d_lotus,
+    "mushroom": d_mushroom, "pearl": d_pearl, "scorpion": d_scorpion, "centipede": d_centipede,
+    "larva": d_larva, "seahorse": d_seahorse, "beads": d_beads, "berry": d_berry,
+    "cuttlebone": d_cuttlebone, "bigfruit": d_bigfruit,
 }
 
 
@@ -832,6 +987,9 @@ def load():
         p = line.split("|")
         assert len(p) == 11, line
         rows.append(dict(zip("name yomi cat src seimi kikei kou toku sho form color".split(), p)))
+    names = [d["name"] for d in rows]
+    dup = {n for n in names if names.count(n) > 1}
+    assert not dup, f"重複: {dup}"
     order = list(CATS)
     rows.sort(key=lambda d: order.index(d["cat"]))  # 安定ソート：分類内はデータ順
     return rows
@@ -916,9 +1074,10 @@ b.k { font-size: 6.8pt; color: #fff; background: #a8957a; border-radius: .8mm; p
 .index { columns: 4; column-gap: 5mm; font-size: 7.6pt; line-height: 1.62; flex: 1; }
 .index h3 { font-size: 8.5pt; margin: 1.6mm 0 .6mm; color: #4a2f18; break-after: avoid; border-bottom: .25mm solid #d8ccb4; }
 .index div { display: flex; white-space: nowrap; gap: 1mm; break-inside: avoid; }
-.index div .n { color: #a8957a; width: 6mm; }
+.index div .n { color: #a8957a; width: 6mm; flex: none; }
+.index div > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .index div .y { color: #8a7a68; font-size: 6.6pt; }
-.index div .p { margin-left: auto; color: #6a5a4a; }
+.index div .p { margin-left: auto; color: #6a5a4a; flex: none; padding-left: 1mm; }
 """
 
 
@@ -935,7 +1094,9 @@ def kana_row(y):
 def main():
     rows = load()
     pages = [rows[i:i + PER_PAGE] for i in range(0, len(rows), PER_PAGE)]
-    total_pages = len(pages) + 2  # 表紙 + 索引
+    INDEX_PER_PAGE = 175
+    n_index = -(-len(rows) // INDEX_PER_PAGE)
+    total_pages = len(pages) + 1 + n_index  # 表紙 + 本文 + 索引
     out = []
 
     # 表紙
@@ -952,7 +1113,7 @@ def main():
   <div class="title">
     <p>漢方・中医学</p>
     <h1>生薬図鑑</h1>
-    <p>くらしに役立つ {len(rows)} 種の素材カード</p>
+    <p>{len(rows)} 種の素材カード</p>
     <div class="seal">保存版</div>
   </div>
   <div class="samples">{samples}</div>
@@ -1001,18 +1162,21 @@ def main():
 
     # 索引（五十音）
     index.sort(key=lambda t: t[0]["yomi"])
-    parts, cur = [], None
-    for d, n, p in index:
-        row = kana_row(d["yomi"])
-        if row != cur:
-            parts.append(f"<h3>{row}</h3>")
-            cur = row
-        parts.append(f'<div><span class="n">{n:03d}</span><span>{html.escape(d["name"])} <span class="y">{html.escape(d["yomi"])}</span></span><span class="p">p.{p}</span></div>')
-    out.append(f"""
+    for ii in range(n_index):
+        chunk = index[ii * INDEX_PER_PAGE:(ii + 1) * INDEX_PER_PAGE]
+        parts, cur = [], None
+        for d, n, p in chunk:
+            row = kana_row(d["yomi"])
+            if row != cur:
+                parts.append(f"<h3>{row}{'（つづき）' if cur is None and ii else ''}</h3>")
+                cur = row
+            parts.append(f'<div><span class="n">{n:03d}</span><span>{html.escape(d["name"])} <span class="y">{html.escape(d["yomi"])}</span></span><span class="p">p.{p}</span></div>')
+        pno = len(pages) + 2 + ii
+        out.append(f"""
 <section class="page">
-  <div class="ph"><h1>索引<small>五十音順</small></h1><div class="cats"><span>番号はカード左上の数字</span></div></div>
+  <div class="ph"><h1>索引<small>五十音順 {ii + 1}/{n_index}</small></h1><div class="cats"><span>番号はカード左上の数字</span></div></div>
   <div class="index">{''.join(parts)}</div>
-  <div class="pf"><span>漢方・中医学 生薬図鑑</span><span>{total_pages} / {total_pages}</span></div>
+  <div class="pf"><span>漢方・中医学 生薬図鑑</span><span>{pno} / {total_pages}</span></div>
 </section>""")
 
     doc = f"""<!doctype html>
