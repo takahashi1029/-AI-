@@ -5,6 +5,7 @@ python3 build.py  ->  kampo_herbs.html
 node to_pdf.js    ->  kampo_herbs.pdf
 """
 import html
+import json
 import math
 import random
 import zlib
@@ -995,13 +996,23 @@ def load():
     return rows
 
 
+PHOTOS = {}
+
+
+def picture(d):
+    ph = PHOTOS.get(d["name"])
+    if ph and (HERE / ph["local"]).exists():
+        return f'<img src="{ph["local"]}" alt="{html.escape(d["name"])}の写真">'
+    return illustration(d['name'], d['form'], d['color'])
+
+
 def card(d, no):
     cat, ccol = CATS[d["cat"]]
     e = html.escape
     seimi = e(d["seimi"]).replace("／", "<span class=sep>／</span>")
     return f"""
 <article class="card" style="--cc:{ccol}">
-  <div class="pic">{illustration(d['name'], d['form'], d['color'])}<span class="no">{no:03d}</span></div>
+  <div class="pic">{picture(d)}<span class="no">{no:03d}</span></div>
   <div class="txt">
     <header><h2>{e(d['name'])}</h2><span class="yomi">{e(d['yomi'])}</span><span class="tag">{e(cat)}</span></header>
     <dl>
@@ -1037,6 +1048,12 @@ body { font-family: "IPAGothic", "IPAPGothic", "Hiragino Sans", "Yu Gothic", "Me
         padding: 2mm 2.2mm 2mm 2mm; background: #fff; overflow: hidden; break-inside: avoid; }
 .pic { position: relative; flex: 0 0 33mm; height: 33mm; align-self: center; }
 .pic svg { width: 100%; height: 100%; display: block; }
+.pic img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 2mm; border: .3mm solid #d8ccb4; }
+.credits { font-size: 6.2pt; line-height: 1.45; columns: 2; column-gap: 6mm; flex: 1; }
+.credits div { break-inside: avoid; display: flex; gap: 1.2mm; }
+.credits .n { color: #a8957a; flex: none; width: 5mm; }
+.credits .t { color: #4a3a2a; flex: none; }
+.credits .m { color: #7a6a58; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pic .no { position: absolute; left: 0; top: 0; font-size: 6pt; color: #fff; background: var(--cc); border-radius: 1mm;
            padding: .2mm 1mm; letter-spacing: .05em; }
 .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -1092,11 +1109,18 @@ def kana_row(y):
 
 
 def main():
+    global PHOTOS
+    pj = HERE / "photos.json"
+    if pj.exists():
+        PHOTOS = json.loads(pj.read_text(encoding="utf-8"))
     rows = load()
     pages = [rows[i:i + PER_PAGE] for i in range(0, len(rows), PER_PAGE)]
     INDEX_PER_PAGE = 175
     n_index = -(-len(rows) // INDEX_PER_PAGE)
-    total_pages = len(pages) + 1 + n_index  # 表紙 + 本文 + 索引
+    CREDIT_PER_PAGE = 130
+    credited = [d for d in rows if d["name"] in PHOTOS and (HERE / PHOTOS[d["name"]]["local"]).exists()]
+    n_credit = -(-len(credited) // CREDIT_PER_PAGE)
+    total_pages = len(pages) + 1 + n_index + n_credit  # 表紙 + 本文 + 索引 + 写真出典
     out = []
 
     # 表紙
@@ -1134,7 +1158,7 @@ def main():
     <div class="box"><h3>分類（色分け）と収録数</h3><div class="legend">{legend}</div></div>
   </div>
   <p class="note">※ 本資料は学習・参考用です。性味・帰経・効能は代表的な中医学の分類に基づいて簡潔にまとめたもので、文献により異なる場合があります。<br>
-  ※ イラストは生薬の外観をイメージ化したもので、実物とは異なります。<br>
+  ※ 写真はウィキペディアの記事画像（多くは原料植物）です。写真が見つからないものはイラストで表しています。<br>
   ※ 生薬・漢方薬の服用は、自己判断せず医師・薬剤師・登録販売者にご相談ください。附子・半夏など有毒成分を含むものもあります。</p>
   <div class="pf"><span>漢方・中医学 生薬図鑑</span><span>1 / {total_pages}</span></div>
 </section>""")
@@ -1157,7 +1181,7 @@ def main():
 <section class="page">
   <div class="ph"><h1>生薬図鑑<small>漢方・中医学の素材</small></h1><div class="cats">{cats_html}</div></div>
   <div class="grid">{''.join(cards)}</div>
-  <div class="pf"><span>※学習・参考用。服用は医師・薬剤師に相談してください。イラストはイメージです。</span><span>{pi} / {total_pages}</span></div>
+  <div class="pf"><span>※学習・参考用。服用は医師・薬剤師に相談してください。写真は主に原料植物、イラストはイメージです。</span><span>{pi} / {total_pages}</span></div>
 </section>""")
 
     # 索引（五十音）
@@ -1177,6 +1201,23 @@ def main():
   <div class="ph"><h1>索引<small>五十音順 {ii + 1}/{n_index}</small></h1><div class="cats"><span>番号はカード左上の数字</span></div></div>
   <div class="index">{''.join(parts)}</div>
   <div class="pf"><span>漢方・中医学 生薬図鑑</span><span>{pno} / {total_pages}</span></div>
+</section>""")
+
+    # 写真の出典
+    numbers = {d["name"]: n for d, n, p in index}
+    for ci in range(n_credit):
+        items = []
+        for d in credited[ci * CREDIT_PER_PAGE:(ci + 1) * CREDIT_PER_PAGE]:
+            ph = PHOTOS[d["name"]]
+            who = " / ".join(x for x in (ph.get("artist"), ph.get("license")) if x)
+            items.append(f'<div><span class="n">{numbers[d["name"]]:03d}</span><span class="t">{html.escape(d["name"])}</span>'
+                         f'<span class="m">{html.escape(ph["file"])}　{html.escape(who)}</span></div>')
+        pno = len(pages) + 2 + n_index + ci
+        out.append(f"""
+<section class="page">
+  <div class="ph"><h1>写真の出典<small>Wikipedia / Wikimedia Commons</small></h1><div class="cats"><span>番号・生薬名・ファイル名・作者／ライセンス</span></div></div>
+  <div class="credits">{''.join(items)}</div>
+  <div class="pf"><span>写真は主にウィキペディア記事の代表画像（多くは植物の写真）です。</span><span>{pno} / {total_pages}</span></div>
 </section>""")
 
     doc = f"""<!doctype html>

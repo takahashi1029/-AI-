@@ -13,6 +13,7 @@ import re
 import ssl
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -26,7 +27,7 @@ OUT = HERE / "photos"
 OUT.mkdir(exist_ok=True)
 
 
-def get(url, binary=False, tries=6):
+def get(url, binary=False, tries=10):
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA})
@@ -38,6 +39,11 @@ def get(url, binary=False, tries=6):
                     raise RuntimeError("rate limited")
                 return json.loads(txt)
             return data
+        except urllib.error.HTTPError as e:
+            wait = min(int(e.headers.get("Retry-After") or 30), 180) + 5 * i
+            print(f"  retry {i + 1} (HTTP {e.code}) wait {wait}s", file=sys.stderr)
+            time.sleep(wait)
+            continue
         except Exception as e:  # noqa
             wait = 5 * (i + 1)
             print(f"  retry {i + 1} ({e}) wait {wait}s", file=sys.stderr)
@@ -77,7 +83,7 @@ def image_info(files):
     for i in range(0, len(files), 50):
         chunk = ["File:" + f for f in files[i:i + 50]]
         d = api(action="query", titles="|".join(chunk), prop="imageinfo",
-                iiprop="url|extmetadata", iiurlwidth=420)
+                iiprop="url|extmetadata", iiurlwidth=330)
         q = d.get("query", {})
         norm = {m["to"]: m["from"] for m in q.get("normalized", [])}
         for p in q.get("pages", []):
@@ -161,8 +167,12 @@ def main():
             local = old[n]["local"]
         else:
             url = meta["thumb"].split("?")[0].replace("://thumb.wikimedia.org/", "://upload.wikimedia.org/")
-            (HERE / local).write_bytes(get(url, binary=True))
-            time.sleep(1.0)
+            try:
+                (HERE / local).write_bytes(get(url, binary=True))
+            except RuntimeError:
+                print("取得失敗:", n, url)
+                continue
+            time.sleep(2.0)
         result[n] = dict(file=fname, article=article, local=local, **meta)
         print(f"{n}: {article} -> {fname} [{meta.get('license')}]")
     pj.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
