@@ -150,7 +150,7 @@ def main():
     pj = HERE / "photos.json"
     if pj.exists():
         old = json.loads(pj.read_text(encoding="utf-8"))
-    result = {}
+    result = {k: v for k, v in old.items() if (HERE / v["local"]).exists()}
     for i, (n, _) in enumerate(rows):
         if n not in chosen:
             print("画像なし:", n)
@@ -174,6 +174,7 @@ def main():
                 continue
             time.sleep(2.0)
         result[n] = dict(file=fname, article=article, local=local, **meta)
+        pj.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")  # 途中保存
         print(f"{n}: {article} -> {fname} [{meta.get('license')}]")
     pj.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(result)}/{len(rows)} 件の画像を取得")
